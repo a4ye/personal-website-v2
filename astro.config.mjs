@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 import { visualizer } from "rollup-plugin-visualizer";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -46,11 +46,30 @@ async function latestCommit() {
     }
 }
 
+const serverSecret = () => envField.string({ context: "server", access: "secret", optional: true });
+
 export default defineConfig({
     site: "https://aaronye.dev",
     prefetch: true,
+    // Astro 7 defaults to JSX whitespace rules, which drop the spaces around the inline logos in
+    // the about section. The HTML rules keep the page as it was. .prettierrc mirrors this.
+    compressHTML: true,
     security: {
         checkOrigin: false, // Handled by custom middleware (src/middleware.ts)
+    },
+    /*
+     * The server's settings and secrets, read from the environment when the function runs.
+     * import.meta.env would write each value into the server bundle at build time instead.
+     * All are optional, as they were before: the code that reads each one handles it unset.
+     */
+    env: {
+        schema: {
+            DATABASE_URL: serverSecret(),
+            RESEND_API_KEY: serverSecret(),
+            GUESTBOOK_NOTIFY_TO: serverSecret(),
+            GUESTBOOK_NOTIFY_FROM: serverSecret(),
+            GUESTBOOK_DELETE_SECRET: serverSecret(),
+        },
     },
     vite: {
         define: {

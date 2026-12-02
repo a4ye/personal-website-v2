@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { GUESTBOOK_NOTIFY_FROM, GUESTBOOK_NOTIFY_TO, RESEND_API_KEY } from "astro:env/server";
 import { createDeleteToken } from "@/lib/delete-token";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -51,8 +52,8 @@ function buildHtml(entry: GuestbookEntry, deleteUrl: string): string {
 }
 
 export async function sendGuestbookNotification(entry: GuestbookEntry, origin: string) {
-    const apiKey = import.meta.env.RESEND_API_KEY;
-    const to = import.meta.env.GUESTBOOK_NOTIFY_TO;
+    const apiKey = RESEND_API_KEY;
+    const to = GUESTBOOK_NOTIFY_TO;
     if (!apiKey || !to) {
         console.error(
             "Guestbook notification skipped: RESEND_API_KEY or GUESTBOOK_NOTIFY_TO unset",
@@ -62,7 +63,7 @@ export async function sendGuestbookNotification(entry: GuestbookEntry, origin: s
 
     const deleteUrl = `${origin}/guestbook/delete?token=${encodeURIComponent(createDeleteToken(entry.id))}`;
     const body = JSON.stringify({
-        from: import.meta.env.GUESTBOOK_NOTIFY_FROM || "onboarding@resend.dev",
+        from: GUESTBOOK_NOTIFY_FROM || "onboarding@resend.dev",
         to,
         subject: `[guestbook] New entry from ${entry.name}`,
         html: buildHtml(entry, deleteUrl),

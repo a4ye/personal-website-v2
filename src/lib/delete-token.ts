@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { GUESTBOOK_DELETE_SECRET } from "astro:env/server";
 
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function sign(payload: string): string {
-    const secret = import.meta.env.GUESTBOOK_DELETE_SECRET;
+    const secret = GUESTBOOK_DELETE_SECRET;
     if (!secret) {
         throw new Error("GUESTBOOK_DELETE_SECRET is not set");
     }
