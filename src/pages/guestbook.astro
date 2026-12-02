@@ -239,12 +239,6 @@ const pageBtnDisabled = `${pageBtnBase} text-line pointer-events-none`;
     const BTN_ACTIVE = `${BTN_BASE} bg-accent text-surface font-medium hover:bg-accent hover:text-surface`;
     const BTN_DISABLED = `${BTN_BASE} text-line pointer-events-none`;
 
-    function escapeHtml(text: string): string {
-        const div = document.createElement("div");
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
     const form = document.getElementById("guestbook-form") as HTMLFormElement;
     const formError = document.getElementById("form-error") as HTMLParagraphElement;
     const formSuccess = document.getElementById("form-success") as HTMLParagraphElement;
@@ -261,12 +255,6 @@ const pageBtnDisabled = `${pageBtnBase} text-line pointer-events-none`;
         document.querySelector("[data-total-pages]")?.getAttribute("data-total-pages") || "1",
     );
     const ENTRIES_PER_PAGE = 10;
-
-    function sanitize(text: string, preserveNewlines = false): string {
-        let sanitized = escapeHtml(text);
-        if (preserveNewlines) sanitized = sanitized.replace(/\n/g, "<br>");
-        return sanitized;
-    }
 
     function setLoading(loading: boolean) {
         submitButton.disabled = loading;
@@ -444,27 +432,20 @@ const pageBtnDisabled = `${pageBtnBase} text-line pointer-events-none`;
             const entries = entriesContainer.children;
             if (entries.length > ENTRIES_PER_PAGE) entries[entries.length - 1].remove();
         } else {
+            // The new entry is now first on page 1. This page is the only thing that renders
+            // entries, so ask it for page 1 and take its list.
             try {
-                const response = await fetch("/api/guestbook-entries?page=1");
-                const data = await response.json();
-                if (data.entries) {
-                    entriesContainer.innerHTML = data.entries
-                        .map(
-                            (entry: any) => `
-                        <div class="py-6 border-t border-line last:border-b last:border-line">
-                            <div class="flex justify-between items-baseline mb-[0.625rem] gap-4">
-                                <span class="font-serif text-[1.2rem] text-accent">${sanitize(entry.name)}</span>
-                                <span class="text-[0.8rem] tracking-[0.08em] text-muted whitespace-nowrap guestbook-date" data-iso="${entry.createdAt}"></span>
-                            </div>
-                            <p class="text-base leading-[1.7] m-0">${sanitize(entry.message, true)}</p>
-                        </div>
-                    `,
-                        )
-                        .join("");
-                    window.history.pushState({}, "", "/guestbook");
-                }
+                const response = await fetch("/guestbook");
+                if (!response.ok) throw new Error(`the guestbook answered ${response.status}`);
+                const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+                const entries = doc.getElementById("entries-container");
+                if (!entries) throw new Error("page 1 has no entries container");
+                entriesContainer.replaceChildren(...entries.childNodes);
+                window.history.pushState({}, "", "/guestbook");
             } catch (error) {
+                // The entry is saved either way; a full load of page 1 still shows it
                 console.error("Failed to fetch page 1 entries:", error);
+                window.location.assign("/guestbook");
             }
         }
 
